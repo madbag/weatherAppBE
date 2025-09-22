@@ -1,36 +1,35 @@
-import fetch from "node-fetch"; // or native fetch in Node 18+
 import dotenv from "dotenv";
+import { OpenAI } from "openai";
+
 dotenv.config();
 
-export const getChatResponse = async (req, res) => {
-  const text = req.body.text;
+const client = new OpenAI({
+  baseURL: "https://router.huggingface.co/v1", // Hugging Face OpenAI-compatible endpoint
+  apiKey: process.env.OPENAI_API_KEY, // make sure this is set in .env
+});
 
-  const messages = [
-    { role: "system", content: "You are a helpful assistant." },
-    {
-      role: "user",
-      content: `Current weather forecast, clothes recommendation, and food in gen-z gender appropriate language (within 50 words and some emojis) don't use hashtags: ${text}`,
-    },
-  ];
+export const getChatResponse = async (req, res) => {
+  const city = req.body.city;
+
+  // build the user prompt
+  const prompt = `Give the current weather forecast in celsius,
+  and food suggestion for ${city} in gen z appropriate language (within 50 words, without hashtag).`;
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "deepseek/deepseek-chat-v3.1",
-        messages: messages,
-      }),
+    const chatCompletion = await client.chat.completions.create({
+      model: "mistralai/Mistral-7B-Instruct-v0.2:featherless-ai", // available Hugging Face model
+      messages: [
+        { role: "system", content: "You are a helpful assistant." },
+        { role: "user", content: prompt },
+      ],
+      max_tokens: 150, // optional
     });
 
-    const data = await response.json();
+    const reply = chatCompletion.choices[0].message.content;
 
-    res.status(200).send({ message: data.choices[0].message.content });
+    res.status(200).send({ message: reply });
   } catch (error) {
-    console.error("OpenRouter Error:", error);
+    console.error("Hugging Face Chat API Error:", error);
     res.status(500).send({ error: "Internal Server Error" });
   }
 };

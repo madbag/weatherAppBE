@@ -9,7 +9,7 @@ const app = express();
 const PORT = process.env.PORT || 8000;
 
 const allowedOrigins = [
-  "https://aiweatherforecast.netlify.app/",
+  "https://aiweatherforecast.netlify.app",
   "http://localhost:5173",
 ];
 
@@ -17,6 +17,7 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: function (origin, callback) {
+      console.log("Request Origin:", origin);
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
